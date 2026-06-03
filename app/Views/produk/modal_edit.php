@@ -1,4 +1,3 @@
-<?php helper('form'); ?>
 <?php foreach ($products as $index => $produk) : ?>    
     <!-- Edit Modal Begin -->
     <div class="modal fade" id="editModal-<?= $produk['id'] ?>" tabindex="-1">

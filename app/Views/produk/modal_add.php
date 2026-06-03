@@ -1,5 +1,4 @@
 <!-- Add Modal Begin -->
-<?php helper('form'); ?>
 <div class="modal fade" id="addModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
