@@ -3,7 +3,7 @@
 
 <div class="row">
     <div class="col-lg-6">
-        <?= form_open('buy', 'class="row g-3"') ?>
+<?= form_open('buy', 'class="row g-3"') ?>
 
 <?= form_hidden('username', session()->get('username')) ?>
 
@@ -133,7 +133,7 @@ function hitungTotal() {
     $("#layanan").empty();
     ongkir =0;
     hitungTotal();
-    
+
     $.ajax({
     url: "<?= site_url('ajax/costs') ?>", 
     dataType: "json",
