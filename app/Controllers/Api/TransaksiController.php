@@ -16,6 +16,9 @@ class TransaksiController extends BaseController
 
     function __construct()
     {  
+        helper(['number', 'form', 'DiskonHelper']); 
+        
+        $this->cart = service('cart');
         $this->transactionModel = new TransactionModel(); 
         $this->transactionDetailModel = new TransactionDetailModel(); 
         $this->token = env('MY_API_KEY');

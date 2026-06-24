@@ -5,7 +5,7 @@ namespace App\Controllers;
 use App\Controllers\BaseController;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Services\RajaOngkirService;
-
+require_once APPPATH . 'Helpers/DiskonHelper.php';
 use App\Models\TransactionModel;
 use App\Models\TransactionDetailModel;
 
@@ -17,7 +17,7 @@ class TransaksiController extends BaseController
 
     public function __construct()
     {
-        helper(['number', 'form']);
+        helper(['number', 'form', 'DiskonHelper']);
         $this->cart = service('cart');
         $this->transactionModel = new TransactionModel();
         $this->transactionDetailModel = new TransactionDetailModel(); 
@@ -97,16 +97,33 @@ public function cart_clear()
 }
 public function checkout()
 {  
+    helper('DiskonHelper');
+
     $service = new RajaOngkirService();
-$response = $service->getDestination('semarang');
-$response2 = $service->getCost('64999','65042','1000','jne');
+    $response = $service->getDestination('semarang');
+    $response2 = $service->getCost('64999','65042','1000','jne');
+
+    $total_cart = $this->cart->total();
+
+    $diskon_rupiah = hitung_diskon($total_cart);
+
+    $persen_teks = '0%';
+    if ($total_cart >= 50000000) {
+        $persen_teks = '15%';
+    } elseif ($total_cart >= 30000000) {
+        $persen_teks = '10%';
+    } elseif ($total_cart >= 10000000) {
+        $persen_teks = '5%';
+    }
 
     $data = [
-        'items' => $this->cart->contents(),
-        'total' => $this->cart->total() 
-        , 'response' => $response,
-        'response2' => $response2
-        ];
+        'items'         => $this->cart->contents(),
+        'total'         => $total_cart, // ini nilai subtotal sebelum diskon & ongkir
+        'diskon'        => $diskon_rupiah, // nilai diskon rupiah untuk disimpan/ditampilkan
+        'persen_diskon' => $persen_teks,  // teks persentase (misal: 5%)
+        'response'      => $response,
+        'response2'     => $response2
+    ];
 
     return view('v_checkout', $data);
 }
@@ -176,11 +193,14 @@ public function buy()
 
     $ongkir = (int) $this->request->getPost('ongkir');
 
+    $diskon = hitung_diskon($subtotal); 
+
     $transaction = [
         'username'    => $this->request->getPost('username'),
         'alamat'      => $this->request->getPost('alamat'),
         'ongkir'      => $ongkir,
-        'total_harga' => $subtotal + $ongkir,
+        'diskon'      => $diskon, 
+        'total_harga' => ($subtotal + $ongkir) - $diskon, 
         'status'      => 0, 
     ];
 
@@ -198,7 +218,7 @@ public function buy()
             'transaction_id' => $transactionId,
             'product_id'     => $item['id'],
             'jumlah'         => $item['qty'],
-            'diskon'         => 0,
+            'diskon'         => 0, // Ini diskon per produk (biarkan 0 dulu sesuai kode lamamu)
             'subtotal_harga' => $item['qty'] * $item['price'] 
         ]);
     }
@@ -209,7 +229,7 @@ public function buy()
         return redirect()->back()->with('error', 'Gagal membuat transaksi');
     }
 
-		//hapus session keranjang belanja 
+    // hapus session keranjang belanja 
     $this->cart->destroy();
     return redirect()->to(base_url());
 }
